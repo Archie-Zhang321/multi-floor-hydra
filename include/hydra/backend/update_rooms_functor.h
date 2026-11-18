@@ -40,12 +40,15 @@
 
 namespace hydra {
 
+class FloorTopology;
+
 struct UpdateRoomsFunctor : public UpdateFunctor {
   struct Config {
     RoomFinderConfig room_finder;
   } const config;
 
   explicit UpdateRoomsFunctor(const Config& config);
+  ~UpdateRoomsFunctor() override;
 
   void call(const DynamicSceneGraph& unmerged,
             SharedDsgInfo& dsg,
@@ -56,6 +59,8 @@ struct UpdateRoomsFunctor : public UpdateFunctor {
   std::unique_ptr<RoomFinder> room_finder;
 
  private:
+  mutable std::unique_ptr<FloorTopology> floor_topology_;
+
   inline static const auto registration_ =
       config::RegistrationWithConfig<UpdateFunctor, UpdateRoomsFunctor, Config>(
           "UpdateRoomsFunctor");

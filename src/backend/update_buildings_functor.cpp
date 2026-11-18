@@ -53,9 +53,11 @@ void UpdateBuildingsFunctor::call(const DynamicSceneGraph&,
                                   SharedDsgInfo& dsg,
                                   const UpdateInfo::ConstPtr&) const {
   const NodeSymbol building_id('B', 0);
-  const auto& rooms = dsg.graph->getLayer(DsgLayers::ROOMS);
+  const auto child_layer =
+      dsg.graph->hasLayer(DsgLayers::FLOORS) ? DsgLayers::FLOORS : DsgLayers::ROOMS;
+  const auto& children = dsg.graph->getLayer(child_layer);
 
-  if (!rooms.numNodes()) {
+  if (!children.numNodes()) {
     if (dsg.graph->hasNode(building_id)) {
       dsg.graph->removeNode(building_id);
     }
@@ -64,10 +66,10 @@ void UpdateBuildingsFunctor::call(const DynamicSceneGraph&,
   }
 
   Eigen::Vector3d centroid = Eigen::Vector3d::Zero();
-  for (const auto& id_node_pair : rooms.nodes()) {
+  for (const auto& id_node_pair : children.nodes()) {
     centroid += id_node_pair.second->attributes().position;
   }
-  centroid /= rooms.numNodes();
+  centroid /= children.numNodes();
 
   if (!dsg.graph->hasNode(building_id)) {
     SemanticNodeAttributes::Ptr attrs(new SemanticNodeAttributes());
@@ -79,7 +81,7 @@ void UpdateBuildingsFunctor::call(const DynamicSceneGraph&,
     dsg.graph->getNode(building_id).attributes().position = centroid;
   }
 
-  for (const auto& id_node_pair : rooms.nodes()) {
+  for (const auto& id_node_pair : children.nodes()) {
     dsg.graph->insertParentEdge(building_id, id_node_pair.first);
   }
 }

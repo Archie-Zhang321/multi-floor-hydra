@@ -38,6 +38,8 @@
 #include <config_utilities/validation.h>
 #include <glog/logging.h>
 
+#include "floor_topology.h"
+#include "hydra/common/global_info.h"
 #include "hydra/utils/timing_utilities.h"
 
 namespace hydra {
@@ -54,6 +56,8 @@ void declare_config(UpdateRoomsFunctor::Config& config) {
 UpdateRoomsFunctor::UpdateRoomsFunctor(const Config& config)
     : config(config::checkValid(config)),
       room_finder(new RoomFinder(config.room_finder)) {}
+
+UpdateRoomsFunctor::~UpdateRoomsFunctor() = default;
 
 void UpdateRoomsFunctor::rewriteRooms(const SceneGraphLayer* new_rooms,
                                       DynamicSceneGraph& graph) const {
@@ -89,15 +93,32 @@ void UpdateRoomsFunctor::call(const DynamicSceneGraph&,
   }
 
   ScopedTimer timer("backend/room_detection", info->timestamp_ns, true, 1, false);
-  auto places_clone =
-      dsg.graph->getLayer(DsgLayers::PLACES).clone([](const auto& node) {
-        return NodeSymbol(node.id).category() == 'p';
-      });
+  auto& graph = *dsg.graph;
+  const bool multi_floor =
+      graph.hasLayer(DsgLayers::FLOORS) && graph.hasLayer(DsgLayers::CONNECTORS);
+  if (multi_floor) {
+    if (!floor_topology_) {
+      const auto& pipeline = GlobalInfo::instance().getConfig();
+      floor_topology_ = std::make_unique<FloorTopology>(pipeline.multi_floor,
+                                                       pipeline.label_names,
+                                                       dsg.layer_prefix_map);
+    }
+  }
 
-  // TODO(nathan) pass in timestamp?
+  auto places_clone = multi_floor
+                          ? floor_topology_->Prepare(graph)
+                          : graph.getLayer(DsgLayers::PLACES).clone([](const auto& node) {
+                              return NodeSymbol(node.id).category() == 'p';
+                            });
   auto rooms = room_finder->findRooms(*places_clone);
-  rewriteRooms(rooms.get(), *dsg.graph);
-  room_finder->addRoomPlaceEdges(*dsg.graph);
+  rewriteRooms(rooms.get(), graph);
+  if (rooms) {
+    room_finder->addRoomPlaceEdges(graph);
+  }
+
+  if (multi_floor) {
+    floor_topology_->Update(*places_clone, graph);
+  }
   return;
 }
 

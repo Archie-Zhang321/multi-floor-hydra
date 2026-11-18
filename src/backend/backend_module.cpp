@@ -143,6 +143,10 @@ BackendModule::BackendModule(const Config& config,
     backend_graph_logger_.setLayerName(DsgLayers::PLACES, "places");
     backend_graph_logger_.setLayerName(DsgLayers::ROOMS, "rooms");
     backend_graph_logger_.setLayerName(DsgLayers::BUILDINGS, "buildings");
+    if (private_dsg_->graph->hasLayer(DsgLayers::FLOORS)) {
+      backend_graph_logger_.setLayerName(DsgLayers::FLOORS, "floors");
+      backend_graph_logger_.setLayerName(DsgLayers::CONNECTORS, "connectors");
+    }
   } else {
     VLOG(1) << "[Hydra Backend] logging disabled.";
   }

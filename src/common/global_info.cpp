@@ -97,6 +97,19 @@ void declare_config(FrameConfig& frames) {
   field(frames.map, "map_frame");
 }
 
+void declare_config(MultiFloorConfig& config) {
+  using namespace config;
+  name("MultiFloorConfig");
+  field(config.enabled, "enabled");
+  field(config.connector_labels, "connector_labels");
+  field(config.cluster_resolution_m, "cluster_resolution_m");
+  field(config.entrance_radius_m, "entrance_radius_m");
+  field(config.min_cross_floor_rise_m, "min_cross_floor_rise_m");
+  check(config.cluster_resolution_m, GT, 0.0, "cluster_resolution_m");
+  check(config.entrance_radius_m, GT, 0.0, "entrance_radius_m");
+  check(config.min_cross_floor_rise_m, GT, 0.0, "min_cross_floor_rise_m");
+}
+
 void declare_config(PipelineConfig& config) {
   using namespace config;
   name("PipelineConfig");
@@ -109,6 +122,7 @@ void declare_config(PipelineConfig& config) {
   field(config.default_verbosity, "default_verbosity");
   field(config.default_num_threads, "default_num_threads");
   field(config.store_visualization_details, "store_visualization_details");
+  field(config.multi_floor, "multi_floor");
   field<LayerMapConversion<char>>(config.layer_id_map, "layer_id_map");
   config.map_window.setOptional();
   field(config.map_window, "map_window");
@@ -267,7 +281,12 @@ const SemanticColorMap* GlobalInfo::getSemanticColorMap() const {
 }
 
 SharedDsgInfo::Ptr GlobalInfo::createSharedDsg() const {
-  return std::make_shared<SharedDsgInfo>(config_.layer_id_map);
+  auto layers = config_.layer_id_map;
+  if (config_.multi_floor.enabled) {
+    layers.emplace(spark_dsg::DsgLayers::FLOORS, 'F');
+    layers.emplace(spark_dsg::DsgLayers::CONNECTORS, 'C');
+  }
+  return std::make_shared<SharedDsgInfo>(layers);
 }
 
 bool GlobalInfo::setSensor(const Sensor::Ptr& sensor, bool allow_override) {

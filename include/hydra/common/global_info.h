@@ -62,6 +62,17 @@ struct FrameConfig {
   std::string map = "map";
 };
 
+struct MultiFloorConfig {
+  bool enabled = false;
+  // Overrides connector classes inferred from label_names when nonempty.
+  std::map<uint32_t, std::string> connector_labels;
+  double cluster_resolution_m = 0.3;
+  double entrance_radius_m = 1.0;
+  double min_cross_floor_rise_m = 1.0;
+};
+
+void declare_config(MultiFloorConfig& config);
+
 struct PipelineConfig {
   bool enable_reconstruction = true;
   bool enable_lcd = false;
@@ -86,6 +97,7 @@ struct PipelineConfig {
   LogConfig logs;
   FrameConfig frames;
   config::VirtualConfig<VolumetricWindow> map_window{SpatialWindowChecker::Config()};
+  MultiFloorConfig multi_floor;
   LabelSpaceConfig label_space;
   std::map<uint32_t, std::string> label_names;
 };
